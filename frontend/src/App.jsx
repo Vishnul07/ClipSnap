@@ -14,6 +14,11 @@ function App() {
   const [status, setStatus] = useState("idle");
 
   const videoRef = useRef(null);
+  const youtubePlayerRef = useRef(null);
+  const endTimeRef = useRef("");
+  useEffect(() => {
+  endTimeRef.current = endTime;
+}, [endTime]);
 
   useEffect(() => {
     fetch("http://127.0.0.1:5000/api/health")
@@ -26,6 +31,92 @@ function App() {
       });
   }, []);
 
+  useEffect(() => {
+  if (window.YT && window.YT.Player) {
+    return;
+  }
+
+  if (!document.getElementById("youtube-iframe-api")) {
+    const script = document.createElement("script");
+
+    script.id = "youtube-iframe-api";
+    script.src = "https://www.youtube.com/iframe_api";
+
+    document.body.appendChild(script);
+  }
+}, []);
+
+useEffect(() => {
+  if (previewType !== "youtube" || !previewUrl) {
+    return;
+  }
+
+  const initializePlayer = () => {
+    const playerElement = document.getElementById("youtube-player");
+
+    if (!playerElement || !window.YT || !window.YT.Player) {
+      return;
+    }
+
+    if (youtubePlayerRef.current) {
+      youtubePlayerRef.current.destroy();
+    }
+
+    youtubePlayerRef.current = new window.YT.Player("youtube-player", {
+      events: {
+  onReady: () => {
+    console.log("YouTube Player is ready!");
+  },
+
+  onStateChange: (event) => {
+  if (event.data === window.YT.PlayerState.PLAYING) {
+    clearInterval(youtubePlayerRef.current.endTimeInterval);
+
+    const checkEndTime = setInterval(() => {
+      if (!youtubePlayerRef.current || !endTimeRef.current.trim()) {
+        return;
+      }
+
+      const end = parseTime(endTimeRef.current);
+      const current = youtubePlayerRef.current.getCurrentTime();
+
+      if (current >= end) {
+        youtubePlayerRef.current.pauseVideo();
+        clearInterval(checkEndTime);
+        youtubePlayerRef.current.endTimeInterval = null;
+      }
+    }, 250);
+
+    youtubePlayerRef.current.endTimeInterval = checkEndTime;
+  }
+
+  if (
+    event.data === window.YT.PlayerState.PAUSED ||
+    event.data === window.YT.PlayerState.ENDED
+  ) {
+    clearInterval(youtubePlayerRef.current?.endTimeInterval);
+  }
+}
+}
+    });
+  };
+
+  if (window.YT && window.YT.Player) {
+    initializePlayer();
+  } else {
+    window.onYouTubeIframeAPIReady = initializePlayer;
+  }
+
+  return () => {
+  if (youtubePlayerRef.current) {
+    clearInterval(youtubePlayerRef.current.endTimeInterval);
+
+    youtubePlayerRef.current.destroy();
+    youtubePlayerRef.current = null;
+  }
+};
+}, [previewType, previewUrl]);
+
   const parseTime = (time) => {
     const parts = time.split(":").map(Number);
 
@@ -37,20 +128,46 @@ function App() {
   };
 
   const handleSeekStart = () => {
-    if (!videoRef.current || !startTime.trim()) {
-      return;
-    }
+  if (!startTime.trim()) {
+    return;
+  }
 
-    videoRef.current.currentTime = parseTime(startTime);
-  };
+  const seconds = parseTime(startTime);
+
+  if (previewType === "youtube") {
+    if (youtubePlayerRef.current) {
+      youtubePlayerRef.current.seekTo(seconds, true);
+    } else {
+      setMessage("YouTube player is not ready. Please wait.");
+    }
+    return;
+  }
+
+  if (videoRef.current) {
+    videoRef.current.currentTime = seconds;
+  }
+};
 
   const handleSeekEnd = () => {
-    if (!videoRef.current || !endTime.trim()) {
-      return;
-    }
+  if (!endTime.trim()) {
+    return;
+  }
 
-    videoRef.current.currentTime = parseTime(endTime);
-  };
+  const seconds = parseTime(endTime);
+
+  if (previewType === "youtube") {
+    if (youtubePlayerRef.current) {
+      youtubePlayerRef.current.seekTo(seconds, true);
+    } else {
+      setMessage("YouTube player is not ready. Please wait.");
+    }
+    return;
+  }
+
+  if (videoRef.current) {
+    videoRef.current.currentTime = seconds;
+  }
+};
 
   const handleVideoTimeUpdate = () => {
     if (!videoRef.current || !endTime.trim()) {
@@ -90,8 +207,8 @@ function App() {
           setPreviewType("youtube");
           setPreviewError("");
           setPreviewUrl(
-            `https://www.youtube-nocookie.com/embed/${videoId}`
-          );
+  `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1&origin=${window.location.origin}`
+);
           return;
         }
 
@@ -217,8 +334,9 @@ function App() {
 
               {previewType === "youtube" ? (
                 <iframe
-                  key={previewUrl}
-                  src={previewUrl}
+  id="youtube-player"
+  key={previewUrl}
+  src={previewUrl}
                   title="YouTube video player"
                   width="100%"
                   height="315"
