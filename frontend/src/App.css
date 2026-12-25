@@ -1,0 +1,116 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f5f6fa;
+  color: #222;
+}
+
+.header {
+  height: 70px;
+  padding: 0 8%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.header h2 {
+  color: #6546e8;
+}
+
+.header span {
+  color: #777;
+}
+
+.main-container {
+  max-width: 750px;
+  margin: 90px auto;
+  padding: 20px;
+  text-align: center;
+}
+
+.main-container h1 {
+  font-size: 34px;
+  margin-bottom: 12px;
+}
+
+.main-container > p {
+  color: #777;
+  margin-bottom: 35px;
+}
+
+.clip-card {
+  background: white;
+  padding: 30px;
+  border-radius: 14px;
+  text-align: left;
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.06);
+}
+
+.clip-card label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.clip-card input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  margin-bottom: 22px;
+  font-size: 15px;
+}
+
+.time-container {
+  display: flex;
+  gap: 20px;
+}
+
+.time-container div {
+  flex: 1;
+}
+
+.trim-button {
+  width: 100%;
+  padding: 15px;
+  background: #6546e8;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.trim-button:hover {
+  background: #5032ce;
+}
+
+.note {
+  text-align: center;
+  color: #888;
+  font-size: 12px;
+  margin-top: 18px;
+}
+
+@media (max-width: 600px) {
+  .main-container {
+    margin: 45px auto;
+  }
+
+  .time-container {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .header {
+    padding: 0 20px;
+  }
+}
